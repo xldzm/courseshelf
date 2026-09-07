@@ -133,7 +133,7 @@ class FolderTests(LibraryTestCase):
     def test_hundred_file_move_pagination_and_hash_preservation(self):
         template = self.create(visibility='public')
         folder = self.folder()
-        rows = [self.create(title=f'Batch {index}', visibility='public') for index in range(100)]
+        rows = [self.create(title=f'Batch {index}', visibility='public', variant=str(index)) for index in range(100)]
         ids = [str(item.pk) for item in rows]
         result = self.client.post('/api/resources/bulk/', {'action': 'move', 'ids': ids, 'folder_id': str(folder.pk)}, format='json')
         self.assertEqual(result.status_code, 200, result.data)

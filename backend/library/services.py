@@ -11,7 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 
 from .indexing import refresh_index
 from .file_types import classify_filename
@@ -20,6 +20,20 @@ from .organization import lock_owner, owned_folder
 
 
 logger = logging.getLogger(__name__)
+
+
+class DuplicateUpload(APIException):
+    status_code = 409
+    default_code = 'duplicate_upload'
+
+    def __init__(self, title):
+        super().__init__(f'You already uploaded this file as "{title}".')
+
+
+def reject_duplicate(owner, sha256):
+    existing = Attachment.objects.filter(resource__owner=owner, sha256=sha256).select_related('resource').first()
+    if existing:
+        raise DuplicateUpload(existing.resource.title)
 
 
 def issue_invitation(creator, days=7):
@@ -130,6 +144,7 @@ def create_resource(owner, values, upload):
     try:
         with transaction.atomic():
             lock_owner(owner)
+            reject_duplicate(owner, attachment_values['sha256'])
             title = values.get('title', '').strip() or Path(attachment_values['original_name']).stem
             values['title'] = title[:200] or 'Untitled'
             course_id = values.pop('course_id', None)
@@ -161,6 +176,7 @@ def create_text_resource(owner, values, filename, content):
     payload = content.encode('utf-8')
     if len(payload) > settings.MAX_FILE_BYTES:
         raise ValidationError({'content': 'Text content exceeds the 30 MB limit.'})
+    digest = hashlib.sha256(payload).hexdigest()
     key = f'files/{uuid.uuid4().hex}{suffix}'
     target = storage_path(key)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -169,10 +185,13 @@ def create_text_resource(owner, values, filename, content):
         attachment_values = {
             'storage_key': key, 'original_name': original_name, 'file_kind': file_kind,
             'media_type': media_type, 'file_extension': suffix, 'syntax_language': syntax_language,
-            'size_bytes': len(payload), 'sha256': hashlib.sha256(payload).hexdigest(),
+            'size_bytes': len(payload), 'sha256': digest,
         }
         with transaction.atomic():
             lock_owner(owner)
+            # Empty drafts share a digest; only deduplicate actual content.
+            if payload:
+                reject_duplicate(owner, digest)
             title = values.get('title', '').strip() or Path(original_name).stem
             values['title'] = title[:200] or 'Untitled'
             course_id = values.pop('course_id', None)

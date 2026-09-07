@@ -91,7 +91,7 @@ class ManagementTests(LibraryTestCase):
 
     def test_content_moderation_excludes_private_and_includes_blocked_public(self):
         private = self.create(title='Private sentinel')
-        public = self.create(title='Shared notes', visibility='public')
+        public = self.create(title='Shared notes', visibility='public', variant='shared')
         folder = Folder.objects.create(owner=self.alice, name='Hidden path')
         Resource.objects.filter(pk=public.pk).update(folder=folder)
         comment = Comment.objects.create(resource=public, author=self.bob, body='Sensitive comment text not for audit')

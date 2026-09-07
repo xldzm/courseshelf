@@ -71,7 +71,7 @@ test('100-file organization, real drag and drop, compact density, stable scrolle
   page.on('pageerror', error => errors.push(error.message));
   try {
     for (let index = 0; index < 101; index++) {
-      const response = await page.request.post('/api/resources/', { headers: { 'X-CSRFToken': csrf }, multipart: { title: `E2E file ${String(index).padStart(3, '0')}`, tags: '["e2e-workspace"]', file: { name: `original-${index}.pdf`, mimeType: 'application/pdf', buffer: pdf() } } });
+      const response = await page.request.post('/api/resources/', { headers: { 'X-CSRFToken': csrf }, multipart: { title: `E2E file ${String(index).padStart(3, '0')}`, tags: '["e2e-workspace"]', file: { name: `original-${index}.pdf`, mimeType: 'application/pdf', buffer: pdf(`Original workspace fixture ${index}.`) } } });
       expect(response.status()).toBe(201);
       ids.push((await response.json()).id);
     }
@@ -211,7 +211,7 @@ test('in-app management invites, disables, moderates and loses access after priv
   const csrf = studentSession.csrf_token;
   const identifiers: string[] = [];
   for (const visibility of ['public', 'private']) {
-    const response = await page.request.post('/api/resources/', { headers: { 'X-CSRFToken': csrf }, multipart: { title: `E2E moderation ${visibility} ${studentId}`, visibility, file: { name: 'moderation.pdf', mimeType: 'application/pdf', buffer: pdf() } } });
+    const response = await page.request.post('/api/resources/', { headers: { 'X-CSRFToken': csrf }, multipart: { title: `E2E moderation ${visibility} ${studentId}`, visibility, file: { name: 'moderation.pdf', mimeType: 'application/pdf', buffer: pdf(`Original moderation fixture ${visibility} ${studentId}.`) } } });
     expect(response.status()).toBe(201);
     identifiers.push((await response.json()).id);
   }

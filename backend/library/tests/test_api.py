@@ -33,8 +33,9 @@ class LibraryTestCase(TestCase):
         self.client = APIClient()
         self.client.force_authenticate(self.alice)
 
-    def upload(self, title='Database notes', visibility='private', tags=None):
-        return self.client.post('/api/resources/', {'title': title, 'course_id': self.course.pk, 'visibility': visibility, 'tags': json.dumps(tags or ['database']), 'file': SimpleUploadedFile('notes.pdf', make_pdf(['Original test PDF.', 'Transactions protect consistent database updates.']), content_type='application/pdf')}, format='multipart')
+    def upload(self, title='Database notes', visibility='private', tags=None, variant=''):
+        lines = ['Original test PDF.', f'Transactions protect consistent database updates.{variant}']
+        return self.client.post('/api/resources/', {'title': title, 'course_id': self.course.pk, 'visibility': visibility, 'tags': json.dumps(tags or ['database']), 'file': SimpleUploadedFile('notes.pdf', make_pdf(lines), content_type='application/pdf')}, format='multipart')
 
     def create(self, **kwargs):
         response = self.upload(**kwargs)
@@ -91,6 +92,24 @@ class LibraryAPITests(LibraryTestCase):
         self.assertEqual(resource.extraction_job.status, 'queued')
         self.assertIsNotNone(resource.search_index.search_en_vector)
         self.assertEqual(resource.tags.count(), 1)
+
+    def test_duplicate_upload_is_rejected_with_conflict(self):
+        resource = self.create(title='Original notes')
+        response = self.upload(title='Second copy')
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.data['detail'], 'You already uploaded this file as "Original notes".')
+        self.assertEqual(Resource.objects.count(), 1)
+        self.assertEqual(self.client.post('/api/resources/text/', {'filename': 'draft.md', 'content': '# Shared body', 'title': 'First draft'}, format='json').status_code, 201)
+        conflict = self.client.post('/api/resources/text/', {'filename': 'copy.txt', 'content': '# Shared body'}, format='json')
+        self.assertEqual(conflict.status_code, 409)
+        self.assertEqual(conflict.data['detail'], 'You already uploaded this file as "First draft".')
+        for _ in range(2):
+            self.assertEqual(self.client.post('/api/resources/text/', {'filename': 'empty.md', 'content': ''}, format='json').status_code, 201)
+        self.client.force_authenticate(self.bob)
+        self.assertEqual(self.upload().status_code, 201)
+        self.client.force_authenticate(self.alice)
+        self.assertEqual(self.client.delete(f'/api/resources/{resource.pk}/').status_code, 204)
+        self.assertEqual(self.upload().status_code, 201)
 
     def test_owner_download_and_cache_policy(self):
         resource = self.create()
@@ -152,8 +171,8 @@ class LibraryAPITests(LibraryTestCase):
         self.assertEqual(self.client.delete(f'/api/bookmarks/{identifier}/').status_code, 204)
 
     def test_saved_search_filters_and_sorting_respect_revoked_access(self):
-        shared = self.create(title='Aardvark shared', visibility='public', tags=['public-marker'])
-        revoked = self.create(title='Zebra private', visibility='public', tags=['secret-marker'])
+        shared = self.create(title='Aardvark shared', visibility='public', tags=['public-marker'], variant='a')
+        revoked = self.create(title='Zebra private', visibility='public', tags=['secret-marker'], variant='b')
         refresh_index(shared, body='Visible sentinel database 数据库事务')
         refresh_index(revoked, body='Hidden sentinel zebra')
         for resource in [shared, revoked]:

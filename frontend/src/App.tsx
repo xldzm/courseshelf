@@ -76,6 +76,7 @@ function SignedIn({ user, onUser, theme, onTheme }: { user: User; onUser: (user:
     <Route path="/files" element={<FilesPage key="mine" scope="mine" />} />
     <Route path="/shared" element={<FilesPage key="shared" scope="shared" />} />
     <Route path="/saved" element={<FilesPage key="bookmarks" scope="bookmarks" />} />
+    <Route path="/account" element={<Navigate to="/account/profile" replace />} />
     <Route path="/account/profile" element={<AccountPage user={user} tab="profile" onTab={tab => navigate(`/account/${tab}`)} onUpdate={onUser} />} />
     <Route path="/account/security" element={<AccountPage user={user} tab="security" onTab={tab => navigate(`/account/${tab}`)} onUpdate={onUser} />} />
     <Route path="/manage/:area" element={<ManagementPage user={user} />} />

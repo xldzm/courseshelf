@@ -13,8 +13,8 @@ async function login(page: Page, username: string) {
   await expect(page.getByRole('heading', { name: 'Shared library', exact: true })).toBeVisible();
 }
 
-function originalPdf() {
-  const stream = 'BT /F1 12 Tf 30 140 Td (Original browser test: searchableplatypus transactions.) Tj ET';
+function originalPdf(marker = 'searchableplatypus transactions.') {
+  const stream = `BT /F1 12 Tf 30 140 Td (Original browser test: ${marker}) Tj ET`;
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -40,8 +40,8 @@ test('shared shelf, English and Chinese search, responsive layout', async ({ pag
   const chineseTitle = `E2E 数据库事务与并发控制 ${stamp}`;
   const englishTitle = `E2E Vectors and spaces ${stamp}`;
   try {
-    for (const sample of [{ title: chineseTitle, description: '数据库课程原创检索测试资料' }, { title: englishTitle, description: 'Original retrieval fixture: eigenvectors and linear algebra.' }]) {
-      const uploaded = await page.request.post('/api/resources/', { headers: { 'X-CSRFToken': token }, multipart: { ...sample, visibility: 'public', tags: '["e2e-fixture"]', file: { name: 'e2e-search.pdf', mimeType: 'application/pdf', buffer: originalPdf() } } });
+    for (const [index, sample] of [{ title: chineseTitle, description: '数据库课程原创检索测试资料' }, { title: englishTitle, description: 'Original retrieval fixture: eigenvectors and linear algebra.' }].entries()) {
+      const uploaded = await page.request.post('/api/resources/', { headers: { 'X-CSRFToken': token }, multipart: { ...sample, visibility: 'public', tags: '["e2e-fixture"]', file: { name: 'e2e-search.pdf', mimeType: 'application/pdf', buffer: originalPdf(`search fixture ${index}`) } } });
       expect(uploaded.status()).toBe(201);
       fixtures.push((await uploaded.json()).id);
     }
