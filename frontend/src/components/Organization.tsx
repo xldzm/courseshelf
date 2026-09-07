@@ -101,7 +101,7 @@ function FolderLine({ folder, depth, onNavigate }: { folder: Folder; depth: numb
 
 function FolderBranch({ parent, depth = 0, onNavigate }: { parent: string | null; depth?: number; onNavigate: () => void }) {
   const query = useChildren(parent);
-  return <div>{query.isPending && <p className="px-7 py-2 text-[11px] text-muted-foreground">Loading folders…</p>}{query.error && <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>Retry folders</Button>}{query.data?.pages.flatMap(page => page.results).map(folder => <FolderLine key={folder.id} folder={folder} depth={depth} onNavigate={onNavigate} />)}{query.data?.pages[0].count === 0 && <p className="px-7 py-2 text-[11px] text-muted-foreground">{parent ? 'No subfolders' : 'No folders yet'}</p>}{query.hasNextPage && <Button variant="ghost" size="sm" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>Load more folders</Button>}</div>;
+  return <div>{query.isPending && <p className="px-7 py-2 text-[11px] text-muted-foreground">Loading folders…</p>}{query.error && <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>Retry folders</Button>}{query.data?.pages.flatMap(page => page.results).map(folder => <FolderLine key={folder.id} folder={folder} depth={depth} onNavigate={onNavigate} />)}{!parent && query.data?.pages[0].count === 0 && <p className="px-7 py-2 text-[11px] text-muted-foreground">No folders yet</p>}{query.hasNextPage && <Button variant="ghost" size="sm" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>Load more folders</Button>}</div>;
 }
 
 export function SidebarFolders({ onNavigate }: { onNavigate: () => void }) {
