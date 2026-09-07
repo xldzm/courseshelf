@@ -88,9 +88,13 @@ function DetailBody({ resource, onClose, onEdit }: { resource: ResourceItem; onC
   </div>;
 }
 
-export default function ResourceDetail({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit: (resource: ResourceItem) => void }) {
+export function ResourceDetailView({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit: (resource: ResourceItem) => void }) {
   const client = useQueryClient();
   const detail = useQuery({ queryKey: ['resource', id], queryFn: ({ signal }) => api<ResourceItem>(`resources/${id}/`, 'GET', undefined, signal), refetchInterval: current => current.state.data && pendingText(current.state.data) ? 2000 : 20000 });
   useEffect(() => { if (denied(detail.error)) forgetResource(client, id); }, [detail.error, client, id]);
-  return <Modal title="Resource details" onClose={onClose} wide>{denied(detail.error) ? <div className="flex flex-col items-center gap-4 px-6 py-20 text-center"><LockKeyhole className="size-8 text-muted-foreground" /><h3 className="font-semibold">Resource unavailable</h3><p className="text-sm text-muted-foreground">It may be private, removed, or no longer accessible.</p><Button variant="outline" onClick={onClose}>Back to library</Button></div> : <>{detail.error && <div className="error m-6" role="alert">We couldn’t refresh this resource. <Button variant="link" onClick={() => void detail.refetch()}>Retry</Button></div>}{detail.data ? <DetailBody resource={detail.data} onClose={onClose} onEdit={onEdit} /> : detail.isPending ? <div className="space-y-6 p-6" aria-label="Loading resource"><Skeleton className="h-16 w-3/4" /><Skeleton className="h-20 w-full" /><Skeleton className="h-14 w-full" /><Skeleton className="h-10 w-2/3" /></div> : null}</>}</Modal>;
+  return denied(detail.error) ? <div className="flex flex-col items-center gap-4 px-6 py-20 text-center"><LockKeyhole className="size-8 text-muted-foreground" /><h3 className="font-semibold">Resource unavailable</h3><p className="text-sm text-muted-foreground">It may be private, removed, or no longer accessible.</p><Button variant="outline" onClick={onClose}>Back to library</Button></div> : <>{detail.error && <div className="error m-6" role="alert">We couldn’t refresh this resource. <Button variant="link" onClick={() => void detail.refetch()}>Retry</Button></div>}{detail.data ? <DetailBody resource={detail.data} onClose={onClose} onEdit={onEdit} /> : detail.isPending ? <div className="space-y-6 p-6" aria-label="Loading resource"><Skeleton className="h-16 w-3/4" /><Skeleton className="h-20 w-full" /><Skeleton className="h-14 w-full" /><Skeleton className="h-10 w-2/3" /></div> : null}</>;
+}
+
+export default function ResourceDetail({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit: (resource: ResourceItem) => void }) {
+  return <Modal title="Resource details" onClose={onClose} wide><ResourceDetailView id={id} onClose={onClose} onEdit={onEdit} /></Modal>;
 }

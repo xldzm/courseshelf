@@ -1,9 +1,9 @@
 import { createContext, useContext, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from 'react';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { ChevronDown, ChevronRight, FilePlus2, Folder as FolderIcon, FolderPlus, Home, LoaderCircle, MoreHorizontal, Pencil, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, ChevronRight, FilePlus2, FileText, Files, Folder as FolderIcon, FolderPlus, Home, LoaderCircle, MoreHorizontal, Pencil, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, message, type Folder, type Page } from '@/api';
+import { api, message, type Folder, type Page, type ResourceItem } from '@/api';
 import { refreshResources } from '@/lib/queries';
 import { Modal } from './Common';
 import { Button } from '@/components/ui/button';
@@ -55,6 +55,36 @@ export function DropTarget({ target, children, className = '' }: { target: strin
   return <div className={className} data-drop-target={target || 'unfiled'} data-drop-over={over} onDragOver={event => { if (!organization.busy && event.dataTransfer.types.includes(dragType)) { event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = 'move'; setOver(true); } }} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); }} onDrop={receive}>{children}</div>;
 }
 
+function TreeFiles({ folderId, depth, onNavigate }: { folderId: string; depth: number; onNavigate: () => void }) {
+  const [params] = useSearchParams();
+  const organization = useOrganization();
+  const query = useQuery({
+    queryKey: ['resources', 'tree', folderId],
+    queryFn: ({ signal }) => api<Page<ResourceItem>>(`resources/?${new URLSearchParams({ scope: 'mine', folder_id: folderId, page_size: '100', sort: 'title' })}`, 'GET', undefined, signal),
+  });
+  const active = params.get('resource');
+  const files = query.data?.results || [];
+  const indent = depth * 12 + 24;
+  return <div>
+    {query.isPending && <p className="py-1.5 text-[11px] text-muted-foreground" style={{ paddingLeft: indent }}>Loading files…</p>}
+    {query.error && <p className="py-1.5 text-[11px] text-muted-foreground" style={{ paddingLeft: indent }}>Files unavailable.</p>}
+    {files.map(file => <Link key={file.id} to={`/files?folder_id=${folderId}&resource=${file.id}`} onClick={onNavigate} title={file.title} className="folder-line file-line gap-2 pr-2" data-resource-id={file.id} data-active={active === file.id} style={{ paddingLeft: indent }} draggable={!organization.busy} onDragStart={event => organization.startDrag(event, { kind: 'files', ids: [file.id] })} onDragEnd={organization.endDrag}><FileText className="size-3.5 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1 truncate">{file.title}</span></Link>)}
+    {query.data && query.data.count > files.length && <Link to={`/files?folder_id=${folderId}`} onClick={onNavigate} className="folder-line gap-2 pr-2 text-muted-foreground" style={{ paddingLeft: indent }}><span className="min-w-0 flex-1 truncate">View all in file list</span></Link>}
+  </div>;
+}
+
+export function UnfiledLine({ onNavigate }: { onNavigate: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const [params] = useSearchParams();
+  return <div className="mt-1">
+    <DropTarget target={null}><div className="folder-line" data-active={params.get('folder_id') === 'unfiled'}>
+      <Button variant="ghost" size="icon-xs" className="shrink-0" aria-label={`${expanded ? 'Collapse' : 'Expand'} unfiled files`} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? <ChevronDown /> : <ChevronRight />}</Button>
+      <Link to="/files?folder_id=unfiled" onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2 py-1.5"><Files className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate">Unfiled</span></Link>
+    </div></DropTarget>
+    {expanded && <TreeFiles folderId="unfiled" depth={1} onNavigate={onNavigate} />}
+  </div>;
+}
+
 function FolderLine({ folder, depth, onNavigate }: { folder: Folder; depth: number; onNavigate: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const [params] = useSearchParams();
@@ -62,10 +92,10 @@ function FolderLine({ folder, depth, onNavigate }: { folder: Folder; depth: numb
   return <div>
     <DropTarget target={folder.id}><div className="folder-line" data-folder-id={folder.id} data-active={params.get('folder_id') === folder.id} style={{ paddingLeft: depth * 12 }} draggable={!organization.busy} onDragStart={event => organization.startDrag(event, { kind: 'folder', id: folder.id, name: folder.name, parent_id: folder.parent_id })} onDragEnd={organization.endDrag}>
       <Button variant="ghost" size="icon-xs" className="shrink-0" aria-label={`${expanded ? 'Collapse' : 'Expand'} folder ${folder.name}`} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? <ChevronDown /> : <ChevronRight />}</Button>
-      <Link to={`/files?folder_id=${folder.id}`} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2 py-1.5" title={folder.name}><FolderIcon className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{folder.name}</span></Link>
+      <Link to={`/files?folder_id=${folder.id}`} onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-2 py-1.5" title={folder.name}><FolderIcon className="size-3.5 shrink-0 text-muted-foreground" /><span className="truncate">{folder.name}</span>{folder.file_count > 0 && <span className="file-count">{folder.file_count}</span>}</Link>
       <DropdownMenu modal={false}><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" className="folder-tools mr-1 shrink-0" aria-label={`Folder actions: ${folder.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="start"><DropdownMenuItem onSelect={() => organization.createFolder(folder.id)}><FolderPlus />New subfolder</DropdownMenuItem><DropdownMenuItem onSelect={() => organization.renameFolder(folder)}><Pencil />Rename</DropdownMenuItem><DropdownMenuItem onSelect={() => organization.move({ kind: 'folder', id: folder.id, name: folder.name, parent_id: folder.parent_id })}><FolderIcon />Move to…</DropdownMenuItem><DropdownMenuItem className="text-destructive" onSelect={() => organization.deleteFolder(folder)}><Trash2 />Delete empty folder</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
     </div></DropTarget>
-    {expanded && <FolderBranch parent={folder.id} depth={depth + 1} onNavigate={onNavigate} />}
+    {expanded && <><FolderBranch parent={folder.id} depth={depth + 1} onNavigate={onNavigate} /><TreeFiles folderId={folder.id} depth={depth + 1} onNavigate={onNavigate} /></>}
   </div>;
 }
 

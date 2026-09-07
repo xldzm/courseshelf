@@ -7,7 +7,7 @@ import { api, message, type Session, type User } from './api';
 import AuthScreen from './components/AuthScreen';
 import FilesPage from './components/FilesPage';
 import { Brand, UserAvatar } from './components/Common';
-import { DropTarget, OrganizationProvider, SidebarFolders } from './components/Organization';
+import { OrganizationProvider, SidebarFolders, UnfiledLine } from './components/Organization';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -54,7 +54,7 @@ function AppShell({ user, onUser, theme, onTheme, children }: { user: User; onUs
   function sidebar(mobile: boolean) {
     const narrow = collapsed && !mobile;
     return <aside className={`sidebar ${narrow ? 'collapsed' : ''}`} aria-label={mobile ? 'Mobile sidebar' : 'Sidebar'}><Brand /><div className="sidebar-scroll"><nav aria-label="Library navigation" className="space-y-1">{navigation.map(item => <Button key={item.path} variant="ghost" asChild className={`nav-item ${location.pathname === item.path ? 'active' : ''}`} title={item.label}><Link to={item.path} onClick={() => setMobileOpen(false)} aria-label={item.label}><item.icon /><span className="nav-label">{item.label}</span></Link></Button>)}</nav>
-      {!narrow && location.pathname === '/files' && <><DropTarget target={null}><Button variant="ghost" asChild className="nav-item mt-1 text-xs"><Link to="/files?folder_id=unfiled" onClick={() => setMobileOpen(false)}><Files className="size-3.5" /><span>Unfiled</span></Link></Button></DropTarget><SidebarFolders onNavigate={() => setMobileOpen(false)} /></>}
+      {!narrow && location.pathname === '/files' && <><UnfiledLine onNavigate={() => setMobileOpen(false)} /><SidebarFolders onNavigate={() => setMobileOpen(false)} /></>}
       {!!management.length && <section className="mt-7 border-t pt-4" aria-label="Administration">{!narrow && <p className="eyebrow mb-2 px-3">Administration</p>}<nav className="space-y-1">{management.map(item => <Button key={item.path} variant="ghost" asChild className={`nav-item ${location.pathname === item.path ? 'active' : ''}`} title={item.label}><Link to={item.path} onClick={() => setMobileOpen(false)} aria-label={item.label}><item.icon /><span className="nav-label">{item.label}</span></Link></Button>)}</nav></section>}
     </div><div className="mt-4 space-y-1 border-t pt-3"><Button variant="ghost" className="nav-item" onClick={onTheme} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? <Moon /> : <Sun />}<span className="nav-label">{theme === 'light' ? 'Dark mode' : 'Light mode'}</span></Button>{!mobile && <Button variant="ghost" className="nav-item" aria-label={narrow ? 'Expand sidebar' : 'Collapse sidebar'} title={narrow ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => { setCollapsed(!collapsed); savePreference('courseshelf-sidebar', collapsed ? 'expanded' : 'collapsed'); }}>{narrow ? <PanelLeftOpen /> : <PanelLeftClose />}<span className="nav-label">Collapse</span></Button>}{!narrow && <p className="px-3 pt-2 text-[10px] text-muted-foreground">Independent project · Invited members only</p>}</div></aside>;
   }

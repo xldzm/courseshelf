@@ -70,12 +70,13 @@ test('shared shelf, English and Chinese search, responsive layout', async ({ pag
 test('upload, parse, share, discuss, revoke and delete across two real sessions', async ({ page, browser }) => {
   await login(page, 'demo_alice');
   const title = `Browser test ${Date.now()}`;
-  await page.getByRole('button', { name: 'Upload PDF', exact: true }).click();
-  const form = page.getByRole('dialog', { name: 'Add to your library' });
-  await form.locator('input[type=file]').setInputFiles({ name: 'original-test.pdf', mimeType: 'application/pdf', buffer: originalPdf() });
-  await form.getByLabel('Title', { exact: true }).fill(title);
-  await form.getByRole('button', { name: 'Upload resource', exact: true }).click();
-  const detail = page.getByRole('dialog', { name: 'Resource details' });
+  const csrf = (await (await page.request.get('/api/session/')).json()).csrf_token;
+  const uploaded = await page.request.post('/api/resources/', { headers: { 'X-CSRFToken': csrf }, multipart: { title, file: { name: 'original-test.pdf', mimeType: 'application/pdf', buffer: originalPdf() } } });
+  expect(uploaded.status()).toBe(201);
+  await page.getByRole('link', { name: 'My files', exact: true }).click();
+  await page.reload();
+  await page.getByRole('button', { name: title, exact: true }).click();
+  const detail = page.getByRole('region', { name: 'Resource details' });
   await expect(detail.getByRole('heading', { name: title })).toBeVisible();
   await expect(detail.locator('.file-info')).toContainText('Full text ready', { timeout: 20000 });
   await expect(detail.locator('.visibility-badge')).toHaveText('Private');
