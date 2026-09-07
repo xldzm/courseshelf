@@ -1,0 +1,5 @@
+{
+  "name": "courseshelf-dev-tools", "private": true, "type": "module",
+  "scripts": {"db": "node scripts/local-db.mjs"},
+  "devDependencies": {"embedded-postgres": "18.4.0-beta.17", "@playwright/test": "^1.56.0"}
+}

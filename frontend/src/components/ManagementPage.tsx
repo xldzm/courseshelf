@@ -1,0 +1,86 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { Download, Eye, LoaderCircle, Plus, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { api, dateLabel, message, statusLabel, type CommentItem, type InvitationItem, type ManagedUser, type Page, type ResourceItem, type User } from '@/api';
+import { denied, refreshResources } from '@/lib/queries';
+import { Modal, Pager } from './Common';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
+
+type Operation = { path: string; method: string; body?: unknown };
+type Confirmation = { title: string; description: string; operation: Operation };
+
+function ContentPreview({ id, onClose }: { id: string; onClose: () => void }) {
+  const client = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [deleting, setDeleting] = useState<number | null>(null);
+  const detail = useQuery({ queryKey: ['manage-detail', id], queryFn: ({ signal }) => api<ResourceItem>(`manage/resources/${id}/`, 'GET', undefined, signal), refetchInterval: 20000 });
+  const comments = useQuery({ queryKey: ['manage-comments', id, page], queryFn: ({ signal }) => api<Page<CommentItem>>(`manage/resources/${id}/comments/?page=${page}`, 'GET', undefined, signal), enabled: !!detail.data && !denied(detail.error), refetchInterval: 20000 });
+  const remove = useMutation({ mutationFn: (identifier: number) => api(`manage/comments/${identifier}/`, 'DELETE'), onSuccess: async () => { setDeleting(null); if (page > 1 && comments.data?.results.length === 1) setPage(page - 1); await client.invalidateQueries({ queryKey: ['manage-comments', id] }); await client.invalidateQueries({ queryKey: ['comments', id] }); toast.success('Comment removed. The action was recorded.'); }, onError: async error => { toast.error(message(error)); await client.invalidateQueries({ queryKey: ['manage-detail', id] }); await client.invalidateQueries({ queryKey: ['manage-comments', id] }); } });
+  useEffect(() => { if (denied(detail.error) || denied(comments.error)) void client.invalidateQueries({ queryKey: ['manage', 'content'] }); }, [detail.error, comments.error, client]);
+  const inaccessible = denied(detail.error) || denied(comments.error);
+  const resource = detail.data;
+  return <Modal title="Review shared content" wide onClose={onClose}>{inaccessible ? <div className="space-y-4 p-8"><ShieldCheck className="size-8 text-muted-foreground" /><h3 className="font-semibold">Content unavailable</h3><p className="text-sm text-muted-foreground">It may have been made private or removed. Management does not grant access to private files.</p></div> : <div className="space-y-5 p-6">{detail.error && <div className="error">{message(detail.error)}<Button variant="link" onClick={() => void detail.refetch()}>Retry</Button></div>}{detail.isPending && <Skeleton className="h-40 w-full" />}{resource && <><div><Badge variant="secondary">{resource.is_blocked ? 'Blocked' : 'Visible to members'}</Badge><h2 className="mt-3 text-xl font-semibold">{resource.title}</h2><p className="mt-2 text-xs text-muted-foreground">@{resource.owner} · {dateLabel(resource.created_at)}</p></div><p className="whitespace-pre-wrap text-sm leading-7">{resource.description || 'No description.'}</p><div className="tags">{resource.tags.map(tag => <span key={tag}>{tag}</span>)}</div><div className="file-info"><div className="min-w-0 flex-1"><p className="truncate text-sm">{resource.filename}</p><p className="mt-1 text-xs text-muted-foreground">{statusLabel[resource.processing_status]}</p></div><Button variant="outline" size="sm" asChild><a href={`/api/manage/resources/${id}/download/`}><Download />Download PDF</a></Button></div><h3 className="border-t pt-5 text-sm font-semibold">Discussion</h3>{comments.error && <div className="error">Discussion could not be refreshed.<Button variant="link" onClick={() => void comments.refetch()}>Retry</Button></div>}{comments.isPending && <Skeleton className="h-20" />}{comments.data?.results.map(comment => <article className="comment" key={comment.id}><header className="flex items-center justify-between gap-2 text-xs"><strong>@{comment.author}</strong><span className="text-muted-foreground">{dateLabel(comment.created_at)}</span></header><p>{comment.body}</p><div className="mt-3 flex gap-2">{deleting === comment.id ? <><Button variant="destructive" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(comment.id)}>Confirm removal</Button><Button variant="outline" size="sm" onClick={() => setDeleting(null)}>Cancel</Button></> : <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(comment.id)}><Trash2 />Remove comment</Button>}</div></article>)}{comments.data?.count === 0 && <p className="text-sm text-muted-foreground">No comments.</p>}{comments.data && (comments.data.next || comments.data.previous) && <Pager page={page} previous={!!comments.data.previous} next={!!comments.data.next} onChange={setPage} />}</>}</div>}</Modal>;
+}
+
+export default function ManagementPage({ user }: { user: User }) {
+  const { area = '' } = useParams();
+  const [params, setParams] = useSearchParams();
+  const client = useQueryClient();
+  const config = {
+    invitations: { title: 'Invitations', endpoint: 'invitations', allowed: user.capabilities?.manage_invitations, description: 'Invite new members and manage single-use codes.' },
+    users: { title: 'Users', endpoint: 'users', allowed: user.capabilities?.manage_users, description: 'Manage member access without changing account roles.' },
+    content: { title: 'Shared content', endpoint: 'resources', allowed: user.capabilities?.moderate_content, description: 'Review public PDFs and discussions. Private files stay private.' },
+  }[area];
+  const query = params.get('q') || '';
+  const status = params.get('status') || '';
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const pageSize = ['25', '50', '100'].includes(params.get('page_size') || '') ? params.get('page_size')! : '25';
+  const [draft, setDraft] = useState(query);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [invitation, setInvitation] = useState('');
+  const [review, setReview] = useState<string | null>(null);
+  useEffect(() => { setDraft(query); setConfirmation(null); setReview(null); }, [area, query]);
+  const listing = useQuery({ queryKey: ['manage', area, query, status, page, pageSize], enabled: !!config?.allowed, queryFn: ({ signal }) => api<Page<InvitationItem | ManagedUser | ResourceItem>>(`manage/${config!.endpoint}/?${new URLSearchParams({ q: query, status, page: String(page), page_size: pageSize })}`, 'GET', undefined, signal), refetchInterval: 20000 });
+  const mutation = useMutation({
+    mutationFn: (operation: Operation) => api<{ invitation?: string }>(operation.path, operation.method, operation.body),
+    onSuccess: async result => { setConfirmation(null); if (result?.invitation) setInvitation(result.invitation); await client.invalidateQueries({ queryKey: ['manage'] }); await client.invalidateQueries({ queryKey: ['manage-detail'] }); await refreshResources(client); toast.success('Management change saved and recorded.'); },
+    onError: error => { toast.error(message(error)); void listing.refetch(); },
+  });
+  function change(values: Record<string, string>) { const next = new URLSearchParams(params); Object.entries(values).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); setParams(next); }
+  function search(event: FormEvent) { event.preventDefault(); change({ q: draft.trim(), page: '' }); }
+  if (!config?.allowed) return <div className="space-y-4 py-10"><ShieldCheck className="size-9 text-muted-foreground" /><h1 id="workspace-heading" tabIndex={-1} className="text-xl font-semibold">Management access required</h1><p className="text-sm text-muted-foreground">You do not have permission to use this area.</p><Button asChild variant="outline"><Link to="/files">Back to My files</Link></Button></div>;
+  const forbidden = denied(listing.error);
+  return <><div className="mb-6 flex items-start justify-between gap-4"><div><h1 id="workspace-heading" tabIndex={-1} className="text-[23px] font-semibold tracking-tight outline-none">{config.title}</h1><p className="mt-1.5 text-xs text-muted-foreground">{config.description}</p></div>{area === 'invitations' && <Button disabled={mutation.isPending} onClick={() => mutation.mutate({ path: 'manage/invitations/', method: 'POST' })}><Plus /><span className="hidden sm:inline">Create invitation</span><span className="sm:hidden">Invite</span></Button>}</div>
+    <form onSubmit={search} className="mb-4 flex flex-wrap items-center gap-2"><div className="relative min-w-40 flex-1 sm:max-w-sm"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input className="pl-9" aria-label={`Search ${config.title.toLowerCase()}`} placeholder={area === 'invitations' ? 'Search issuer or redeemed username…' : area === 'users' ? 'Search username or display name…' : 'Search title or author…'} value={draft} onChange={event => setDraft(event.target.value)} maxLength={200} /></div><Button type="submit" variant="outline">Search</Button><select className="native-select" aria-label="Filter by status" value={status} onChange={event => change({ status: event.target.value, page: '' })}><option value="">All statuses</option>{(area === 'invitations' ? ['available', 'used', 'revoked', 'expired'] : area === 'users' ? ['active', 'inactive'] : ['visible', 'blocked']).map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select><Button variant="ghost" size="icon-sm" type="button" aria-label="Refresh management list" disabled={listing.isFetching} onClick={() => void listing.refetch()}><RefreshCw className="size-3.5" /></Button></form>
+    <div className="mb-3 flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground tabular-nums">{listing.data?.count ?? '—'} records</span><select className="native-select h-8" aria-label="Management records per page" value={pageSize} onChange={event => change({ page_size: event.target.value, page: '' })}><option>25</option><option>50</option><option>100</option></select></div>
+    {listing.error && <div className="error mb-4" role="alert">{message(listing.error)}</div>}
+    <div className="table-frame"><table className="file-table" aria-label={`${config.title} management`}><thead><tr><th>{area === 'invitations' ? 'Invitation' : area === 'users' ? 'Member' : 'File'}</th><th className="secondary-column" style={{ width: 100 }}>Status</th><th className="optional-column" style={{ width: 135 }}>{area === 'invitations' ? 'Created by' : area === 'users' ? 'Role' : 'Shared by'}</th><th className="secondary-column" style={{ width: 125 }}>{area === 'invitations' ? 'Expires' : area === 'users' ? 'Joined' : 'Updated'}</th><th style={{ width: area === 'content' ? 150 : 106 }}>Actions</th></tr></thead><tbody>
+      {listing.isPending ? Array.from({ length: 10 }, (_, index) => <tr key={index}><td colSpan={5}><Skeleton className="h-4 w-3/5" /></td></tr>) : forbidden ? <tr><td colSpan={5}><p className="py-10 text-center text-muted-foreground">Access to this management area is unavailable.</p></td></tr> : listing.data?.results.map(item => {
+        if (area === 'invitations') {
+          const invitation = item as InvitationItem;
+          return <tr key={invitation.id} data-invitation-id={invitation.id}><td><p className="truncate font-mono text-[11px]">{invitation.id.slice(0, 8)}</p><p className="mt-1 truncate text-[10px] text-muted-foreground">{invitation.used_by ? `Redeemed by @${invitation.used_by}` : 'Single use · code not stored in plaintext'}</p></td><td className="secondary-column"><Badge variant="outline" className="text-[10px]">{invitation.status}</Badge></td><td className="optional-column text-muted-foreground">{invitation.created_by}</td><td className="secondary-column text-[11px] text-muted-foreground">{dateLabel(invitation.expires_at)}</td><td><Button variant="ghost" size="sm" disabled={invitation.status !== 'available' || mutation.isPending} onClick={() => setConfirmation({ title: 'Revoke invitation', description: 'This unused invitation will no longer allow registration.', operation: { path: `manage/invitations/${invitation.id}/revoke/`, method: 'POST' } })}>Revoke</Button></td></tr>;
+        }
+        if (area === 'users') {
+          const member = item as ManagedUser;
+          const protectedAccount = member.id === user.id || member.is_staff || member.is_superuser;
+          return <tr key={member.id} data-user-id={member.id}><td><p className="truncate font-medium">{member.display_name || member.username}</p><p className="mt-1 truncate text-[10px] text-muted-foreground">@{member.username}</p></td><td className="secondary-column"><Badge variant="outline" className="text-[10px]">{member.is_active ? 'Active' : 'Inactive'}</Badge></td><td className="optional-column text-[11px] text-muted-foreground">{member.is_staff ? 'Administrator' : 'Member'}</td><td className="secondary-column text-[11px] text-muted-foreground">{dateLabel(member.date_joined)}</td><td><Button variant="ghost" size="sm" disabled={protectedAccount || mutation.isPending} title={protectedAccount ? 'Administrator accounts are protected.' : undefined} onClick={() => setConfirmation({ title: member.is_active ? 'Disable account' : 'Enable account', description: member.is_active ? `Disable @${member.username}? Existing sessions will be signed out. Files and account data will not be deleted.` : `Allow @${member.username} to sign in again?`, operation: { path: `manage/users/${member.id}/`, method: 'PATCH', body: { is_active: !member.is_active } } })}>{member.is_active ? 'Disable' : 'Enable'}</Button></td></tr>;
+        }
+        const resource = item as ResourceItem;
+        return <tr key={resource.id} data-managed-resource={resource.id}><td><button className="file-name" onClick={() => setReview(resource.id)}>{resource.title}</button></td><td className="secondary-column"><Badge variant="outline" className="text-[10px]">{resource.is_blocked ? 'Blocked' : 'Visible'}</Badge></td><td className="optional-column text-[11px] text-muted-foreground">@{resource.owner}</td><td className="secondary-column text-[11px] text-muted-foreground">{dateLabel(resource.updated_at)}</td><td><div className="flex items-center gap-1"><Button variant="ghost" size="icon-sm" aria-label={`Review ${resource.title}`} onClick={() => setReview(resource.id)}><Eye /></Button><Button variant="ghost" size="sm" disabled={mutation.isPending} onClick={() => setConfirmation({ title: resource.is_blocked ? 'Unblock content' : 'Block content', description: resource.is_blocked ? 'Make this shared file available to members again?' : 'Hide this shared file from members? The owner keeps access; the PDF is not deleted.', operation: { path: `manage/resources/${resource.id}/`, method: 'PATCH', body: { is_blocked: !resource.is_blocked } } })}>{resource.is_blocked ? 'Unblock' : 'Block'}</Button></div></td></tr>;
+      })}
+      {listing.data?.count === 0 && <tr><td colSpan={5}><p className="py-14 text-center text-sm text-muted-foreground">No matching records.</p></td></tr>}
+    </tbody></table></div>
+    {listing.data && (listing.data.next || listing.data.previous) && <Pager page={page} previous={!!listing.data.previous} next={!!listing.data.next} onChange={value => change({ page: String(value) })} />}
+    <p className="mt-4 text-[10px] text-muted-foreground">Management actions are permission-checked and recorded. Private files and folders are not exposed here.</p>
+    {confirmation && <Modal title={confirmation.title} busy={mutation.isPending} onClose={() => setConfirmation(null)}><div className="space-y-5 p-6"><p className="text-sm leading-6">{confirmation.description}</p><div className="flex justify-end gap-2"><Button variant="outline" disabled={mutation.isPending} onClick={() => setConfirmation(null)}>Cancel</Button><Button disabled={mutation.isPending} onClick={() => mutation.mutate(confirmation.operation)}>{mutation.isPending && <LoaderCircle className="animate-spin" />}Confirm</Button></div></div></Modal>}
+    {invitation && <Modal title="Invitation created" onClose={() => setInvitation('')}><div className="space-y-5 p-6"><p className="text-sm leading-6 text-muted-foreground">Share this code privately. It works once and expires in seven days. The code cannot be retrieved after closing this window.</p><div className="form-field"><Label htmlFor="invitation-code">Invitation code</Label><Textarea id="invitation-code" value={invitation} readOnly onFocus={event => event.target.select()} rows={2} /></div></div></Modal>}
+    {review && <ContentPreview key={review} id={review} onClose={() => setReview(null)} />}
+  </>;
+}
