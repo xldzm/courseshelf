@@ -145,6 +145,6 @@ Folder 以 UUID 标识，保存 owner、name、parent、created_at、updated_at�
 | Playwright on local Microsoft Edge | All 8 passed, including invitation-based account registration, resource upload and processing, two-account restricted grant/revocation, management, and 100-file workspace behavior |
 | Python dependency check and storage reconciliation | Passed; no dependency conflicts or missing/mismatched local resource files |
 | Production frontend build | Succeeded. Vite warns about the 515.97 kB application chunk and 714.97 kB code-editor chunk exceeding its 500 kB advisory threshold |
-| Synthetic PostgreSQL search run | 10,000 records, 10 concurrent clients, 50 measured requests. Concurrent warm P95 was 177.082 ms. The local database/search-function scope and complete plan are in docs/evaluation/search-benchmark.json |
+| Synthetic PostgreSQL search run | 10,000 records, 10 concurrent clients, 50 measured requests. Concurrent warm P95 was 174.267 ms. The local database/search-function scope and complete plan are in docs/evaluation/search-benchmark.json |
 
 This validation was performed against the local worktree on 5 December. The browser and database runs use the development database and synthetic demonstration records. The search P95 is one warm-cache local run, not an API-level or production result.

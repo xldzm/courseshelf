@@ -43,7 +43,7 @@ The title, description and tags, and extracted body have different weights. The 
 
 For a small local table, PostgreSQL can choose a sequential scan because reading the whole table is cheaper than using an index. In our separate synthetic benchmark, the selective query over ten thousand records used the `search_en_gin` GIN index. This is an example of the query planner choosing a plan based on table statistics and estimated cost.
 
-Our 5 December run matched seven resources for the selective term. The single-client warm-cache P95 was 5.809 milliseconds for that query. Across fifty warm searches from ten concurrent workers, P95 was 177.082 milliseconds. These measure the local search function and database, not the full HTTP application or user-perceived latency.
+Our 5 December run matched seven resources for the selective term. The single-client warm-cache P95 was 3.263 milliseconds for that query. Across fifty warm searches from ten concurrent workers, P95 was 174.267 milliseconds. These measure the local search function and database, not the full HTTP application or user-perceived latency.
 
 ## 3:45-5:15 | Restricted access and revocation
 

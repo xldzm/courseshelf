@@ -180,15 +180,15 @@ A repeatable harness creates a **separate temporary PostgreSQL database**, appli
 | Measurement | Recorded result |
 |---|---:|
 | Common query `database indexing`, total matching resources | 7,000 |
-| Common query, single-client warm p50 / p95 | 11.561 / 14.073 ms |
+| Common query, single-client warm p50 / p95 | 46.945 / 151.078 ms |
 | Selective query `rarelymatchableterm`, total matching resources | 7 |
-| Selective query, single-client warm p50 / p95 | 4.244 / 5.809 ms |
+| Selective query, single-client warm p50 / p95 | 1.446 / 3.263 ms |
 | Concurrent query samples | 50 requests across 10 threads |
-| Concurrent warm p50 / p95 / p99 | 15.218 / 177.082 / 187.530 ms |
-| Selective query PostgreSQL execution time in captured plan | 1.189 ms |
+| Concurrent warm p50 / p95 / p99 | 48.119 / 174.267 / 263.386 ms |
+| Selective query PostgreSQL execution time in captured plan | 0.349 ms |
 | Index in captured selective-query plan | `search_en_gin` |
 
-The 5 December run used Windows 11, Python 3.14.6, Django 5.2.17, and PostgreSQL 18.4 on a 16-logical-CPU AMD64-class machine. The synthetic corpus contained about 1.42 million body characters and 70% public/unblocked, 20% private, and 10% blocked-public records. The selective plan used the `search_en_gin` GIN index and the `resource_shared_course` partial index. The complete plan, run timestamp, parameters, harness SHA-256, and limitations are recorded in `docs/evaluation/search-benchmark.json`. The measured Git worktree was dirty, so this run is tied to the recorded base revision and benchmark-script hash. Re-run after final source changes.
+The 5 December run used Windows 11, Python 3.14.6, Django 5.2.17, and PostgreSQL 18.4 on a 16-logical-CPU AMD64-class machine. The synthetic corpus contained about 1.42 million body characters and 70% public/unblocked, 20% private, and 10% blocked-public records. The selective plan used the search_en_gin GIN index and the library_resource_pkey index for the matching resource row. The complete plan, run timestamp, parameters, harness SHA-256, and limitations are recorded in docs/evaluation/search-benchmark.json. The benchmark JSON records source commit ef39b64af6e572c4f6a9e0949d38914ffe20a531. It marks the worktree dirty because generated measurement and local QA artifacts were uncommitted; the commit hash identifies the submitted code and the harness hash identifies the benchmark script.
 
 The concurrent P95 differs from the previous single run, as expected for a local benchmark without repeated independent trials. The measurement is database/search-function latency with a warm local cache. It excludes browser rendering, HTTP routing, response serialization, network time, production TLS, and actual file extraction. All benchmark requests use one synthetic owner rather than separate authenticated sessions. It is one synthetic dataset seed, one Windows development instance, and one measurement run. It does not demonstrate real-data relevance quality, multi-user throughput, cold-cache behavior, or production performance. The initial 10,000-record/10-client/P95-under-one-second value was an engineering target, not an instructor-stated acceptance criterion.
 
