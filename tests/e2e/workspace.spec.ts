@@ -34,6 +34,15 @@ async function respectThrottle(response: APIResponse | Response) {
   await new Promise(resolve => setTimeout(resolve, seconds * 1000 + 250));
 }
 
+async function withoutThrottle(request: () => Promise<APIResponse>) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const response = await request();
+    if (response.status() !== 429) return response;
+    await respectThrottle(response);
+  }
+  throw new Error('The API remains rate limited after the permitted retries.');
+}
+
 async function authPost(page: Page, path: string, data: Record<string, string>) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const response = await page.request.post(path, { headers: { 'X-CSRFToken': await token(page) }, data });
@@ -139,7 +148,7 @@ test('100-file organization, real drag and drop, compact density, stable scrolle
     await move.getByRole('button', { name: 'Move here' }).click();
     await expect(move).not.toBeVisible();
     expect((await (await page.request.get(`/api/resources/?scope=mine&folder_id=${alpha.id}`)).json()).count).toBe(100);
-    await page.getByRole('link', { name: 'Alpha', exact: true }).click();
+    await page.getByRole('link', { name: /^Alpha/ }).click();
     await page.getByLabel('Files per page').selectOption('100');
     await expect(page.locator('.resource-row')).toHaveCount(100);
     await page.getByLabel('Select all files on this page').check();
@@ -149,14 +158,14 @@ test('100-file organization, real drag and drop, compact density, stable scrolle
     await page.locator(`[data-folder-id="${alpha.id}"]`).dragTo(page.locator(`[data-drop-target="${beta.id}"]`));
     await expect.poll(async () => (await (await page.request.get(`/api/folders/${alpha.id}/`)).json()).parent_id).toBe(beta.id);
     await page.getByRole('button', { name: 'Expand folder Beta', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'Alpha', exact: true }).first()).toBeVisible();
-    await page.getByRole('link', { name: 'Beta', exact: true }).first().click();
+    await expect(page.getByRole('link', { name: /^Alpha/ }).first()).toBeVisible();
+    await page.getByRole('link', { name: /^Beta/ }).first().click();
     await expect(page.locator('.resource-row')).toHaveCount(25);
     const originalFile = await page.locator('.resource-row').first().getAttribute('data-resource-id');
     await page.route('**/api/resources/bulk/', route => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'Simulated folder conflict. Nothing moved.' }) }));
     await page.locator('.resource-row').first().dragTo(page.locator('[data-drop-target="unfiled"]'));
     await expect(page.getByText('Simulated folder conflict. Nothing moved.', { exact: true })).toBeVisible();
-    await expect(page.locator(`[data-resource-id="${originalFile}"]`)).toBeVisible();
+    await expect(page.locator(`.resource-row[data-resource-id="${originalFile}"]`)).toBeVisible();
     await page.unroute('**/api/resources/bulk/');
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15000 });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -176,29 +185,46 @@ test('100-file organization, real drag and drop, compact density, stable scrolle
     await page.screenshot({ path: testInfo.outputPath('files-mobile.png') });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('link', { name: /^Beta/ }).click();
     await page.getByLabel('Files per page').selectOption('100');
-    await expect(page.locator('.resource-row')).toHaveCount(100);
+    const betaFiles = await withoutThrottle(() => page.request.get(`/api/resources/?scope=mine&folder_id=${beta.id}&page_size=100`));
+    expect(betaFiles.status()).toBe(200);
+    expect((await betaFiles.json()).count).toBe(100);
+    const rateLimitNotice = page.getByRole('alert').filter({ hasText: 'Request was throttled.' }).getByRole('button', { name: 'Try again' });
+    if (await rateLimitNotice.isVisible().catch(() => false)) await rateLimitNotice.click();
+    await expect(page.locator('.resource-row')).toHaveCount(100, { timeout: 30000 });
     const deleting = await page.locator('.resource-row').evaluateAll(rows => rows.map(row => row.getAttribute('data-resource-id')!));
     await page.getByLabel('Select all files on this page').check();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     const deletion = page.getByRole('dialog', { name: 'Confirm deletion' });
     await expect(deletion.getByText(/Permanently delete 100 file/)).toBeVisible();
     await expect(deletion.getByText(/Shared files will also disappear/)).toBeVisible();
-    const deleted = page.waitForResponse(response => response.url().endsWith('/api/resources/bulk/') && response.request().method() === 'POST');
-    await deletion.getByRole('button', { name: 'Delete permanently' }).click();
-    expect((await deleted).status()).toBe(200);
+    let deletionStatus = 0;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const deleted = page.waitForResponse(response => response.url().endsWith('/api/resources/bulk/') && response.request().method() === 'POST');
+      await deletion.getByRole('button', { name: 'Delete permanently' }).click();
+      const response = await deleted;
+      deletionStatus = response.status();
+      if (deletionStatus !== 429) break;
+      await respectThrottle(response);
+    }
+    expect(deletionStatus).toBe(200);
     for (const identifier of deleting) ids.splice(ids.indexOf(identifier), 1);
     await expect(deletion).not.toBeVisible();
-    await expect(page.locator('.resource-row')).toHaveCount(1);
+    await expect.poll(async () => (await (await page.request.get(`/api/resources/?scope=mine&folder_id=${beta.id}&page_size=100`)).json()).count, { timeout: 15000 }).toBe(0);
+    await expect(page.locator('.resource-row')).toHaveCount(0, { timeout: 15000 });
     expect(errors).toEqual([]);
   } finally {
-    testInfo.setTimeout(testInfo.timeout + 30000);
+    testInfo.setTimeout(testInfo.timeout + 90000);
     await page.unrouteAll({ behavior: 'wait' });
     for (let index = 0; index < ids.length; index += 100) {
-      const response = await page.request.post('/api/resources/bulk/', { headers: { 'X-CSRFToken': csrf }, data: { action: 'delete', ids: ids.slice(index, index + 100) } });
+      const response = await withoutThrottle(() => page.request.post('/api/resources/bulk/', { headers: { 'X-CSRFToken': csrf }, data: { action: 'delete', ids: ids.slice(index, index + 100) } }));
       expect(response.status()).toBe(200);
     }
-    for (const identifier of folders) await page.request.delete(`/api/folders/${identifier}/`, { headers: { 'X-CSRFToken': csrf } });
+    for (const identifier of folders) {
+      const response = await withoutThrottle(() => page.request.delete(`/api/folders/${identifier}/`, { headers: { 'X-CSRFToken': csrf } }));
+      expect([200, 204]).toContain(response.status());
+    }
   }
 });
 

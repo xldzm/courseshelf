@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" role="img" aria-labelledby="title description">
+  <title id="title">CourseShelf current relational ER diagram</title>
+  <desc id="description">Current CourseShelf relations and selected primary, foreign, unique, and check keys. Resource connects to file metadata, a derived search index, a processing job, tags, member grants, bookmarks, ratings, and comments.</desc>
+  <defs>
+    <style>
+      .entity { fill: #ffffff; stroke: #7890a5; stroke-width: 1.8; rx: 9; }
+      .central { fill: #eef5fa; stroke: #275c89; stroke-width: 2.5; rx: 11; }
+      .entity-title { font: 700 17px 'Segoe UI', Arial, sans-serif; fill: #163754; }
+      .field { font: 13px 'Segoe UI', Arial, sans-serif; fill: #34495e; }
+      .key { font: 700 11px 'Segoe UI', Arial, sans-serif; fill: #56738e; }
+      .relationship { fill: none; stroke: #8194a5; stroke-width: 1.7; }
+      .relationship-text { font: 12px 'Segoe UI', Arial, sans-serif; fill: #3f5a71; paint-order: stroke; stroke: white; stroke-width: 4px; stroke-linejoin: round; }
+      .heading { font: 700 25px 'Segoe UI', Arial, sans-serif; fill: #15334e; }
+      .note { font: 14px 'Segoe UI', Arial, sans-serif; fill: #4b6175; }
+    </style>
+  </defs>
+  <rect width="1500" height="1080" fill="#fff"/>
+  <text x="28" y="37" class="heading">Current CourseShelf relational model</text>
+  <text x="28" y="61" class="note">PK primary key · FK foreign key · UQ unique · Resource visibility is checked in server-side queries</text>
+
+  <g class="relationship">
+    <path d="M285 154 H365"/><path d="M162 224 V320"/>
+    <path d="M30 160 H12 V75 H850 V82"/>
+    <path d="M275 216 C420 265 500 267 500 315"/>
+    <path d="M280 200 C430 270 670 250 810 320"/>
+    <path d="M1150 157 C1005 220 800 250 660 327"/>
+    <path d="M280 393 H370"/>
+    <path d="M670 392 H750"/>
+    <path d="M670 470 H700 V560 H1120 V665 H1150"/>
+    <path d="M400 480 C320 520 245 545 160 600"/>
+    <path d="M520 495 V600"/><path d="M665 458 C730 510 800 545 850 600"/>
+    <path d="M650 445 C865 495 1060 540 1160 625"/>
+    <path d="M1280 439 V600"/>
+    <path d="M400 495 H345 V790 L180 835"/>
+    <path d="M670 430 H700 V790 L750 835"/>
+    <path d="M670 450 H690 V790 H1200 V835"/>
+    <path d="M30 180 H12 V1000 H1350"/>
+    <path d="M180 1000 V970 M750 1000 V970 M1200 1000 V970"/>
+    <path d="M30 360 C4 360 4 432 30 432"/>
+  </g>
+
+  <g>
+    <text x="312" y="143" class="relationship-text">1 : 1</text>
+    <text x="170" y="275" class="relationship-text">1 : many</text>
+    <text x="352" y="252" class="relationship-text">owns</text>
+    <text x="630" y="255" class="relationship-text">member grant</text>
+    <text x="915" y="226" class="relationship-text">optional course</text>
+    <text x="310" y="382" class="relationship-text">organizes</text>
+    <text x="680" y="380" class="relationship-text">restricted grant</text>
+    <text x="790" y="552" class="relationship-text">resource side of tag bridge</text>
+    <text x="250" y="540" class="relationship-text">1 : 1</text>
+    <text x="530" y="557" class="relationship-text">1 : 1</text>
+    <text x="735" y="548" class="relationship-text">1 : 1</text>
+    <text x="830" y="780" class="relationship-text">resource side</text>
+    <text x="1290" y="557" class="relationship-text">tag side</text>
+    <text x="300" y="718" class="relationship-text">references</text>
+    <text x="565" y="710" class="relationship-text">receives</text>
+    <text x="798" y="715" class="relationship-text">discusses</text>
+    <text x="590" y="1022" class="relationship-text">user side of bookmarks, ratings and comments</text>
+    <text x="7" y="399" class="relationship-text">tree</text>
+    <text x="420" y="70" class="relationship-text">issues / redeems invitations</text>
+  </g>
+
+  <g transform="translate(30 82)">
+    <rect class="entity" width="255" height="142"/><text class="entity-title" x="14" y="26">USER</text>
+    <text class="field" x="14" y="52">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="74">username <tspan class="key">UQ</tspan></text><text class="field" x="14" y="96">is_active · is_staff</text><text class="field" x="14" y="118">Django auth model</text>
+  </g>
+  <g transform="translate(365 82)">
+    <rect class="entity" width="260" height="142"/><text class="entity-title" x="14" y="26">PROFILE</text>
+    <text class="field" x="14" y="52">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="74">user_id <tspan class="key">FK UQ</tspan></text><text class="field" x="14" y="96">display_name · bio</text><text class="field" x="14" y="118">avatar_key · avatar_color</text>
+  </g>
+  <g transform="translate(720 82)">
+    <rect class="entity" width="300" height="142"/><text class="entity-title" x="14" y="26">INVITATION</text>
+    <text class="field" x="14" y="52">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="74">created_by_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="96">used_by_id <tspan class="key">FK UQ nullable</tspan></text><text class="field" x="14" y="118">token_hash · expires_at · status times</text>
+  </g>
+  <g transform="translate(1150 82)">
+    <rect class="entity" width="300" height="142"/><text class="entity-title" x="14" y="26">COURSE</text>
+    <text class="field" x="14" y="52">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="74">code <tspan class="key">UQ canonical</tspan></text><text class="field" x="14" y="96">name</text><text class="field" x="14" y="118">is_active</text>
+  </g>
+
+  <g transform="translate(30 320)">
+    <rect class="entity" width="250" height="160"/><text class="entity-title" x="14" y="26">FOLDER</text>
+    <text class="field" x="14" y="52">id <tspan class="key">UUID PK</tspan></text><text class="field" x="14" y="74">owner_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="96">parent_id <tspan class="key">FK nullable</tspan></text><text class="field" x="14" y="118">name</text><text class="field" x="14" y="140">owner + parent + lower(name) UQ</text>
+  </g>
+  <g transform="translate(370 315)">
+    <rect class="central" width="300" height="180"/><text class="entity-title" x="14" y="28">RESOURCE</text>
+    <text class="field" x="14" y="55">id <tspan class="key">UUID PK</tspan></text><text class="field" x="14" y="78">owner_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="101">course_id · folder_id <tspan class="key">FK nullable</tspan></text><text class="field" x="14" y="124">title · description</text><text class="field" x="14" y="147">visibility · is_blocked</text><text class="field" x="14" y="169">created_at · updated_at</text>
+  </g>
+  <g transform="translate(750 320)">
+    <rect class="entity" width="300" height="160"/><text class="entity-title" x="14" y="26">RESOURCE_MEMBER</text>
+    <text class="field" x="14" y="52">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="74">resource_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="96">user_id · granted_by_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="118">created_at</text><text class="field" x="14" y="140">resource + user <tspan class="key">UQ</tspan></text>
+  </g>
+  <g transform="translate(1150 320)">
+    <rect class="entity" width="250" height="120"/><text class="entity-title" x="14" y="26">TAG</text>
+    <text class="field" x="14" y="55">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="78">name <tspan class="key">UQ canonical</tspan></text><text class="field" x="14" y="101">normalized lowercase</text>
+  </g>
+
+  <g transform="translate(30 600)">
+    <rect class="entity" width="280" height="150"/><text class="entity-title" x="14" y="26">ATTACHMENT</text>
+    <text class="field" x="14" y="53">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="76">resource_id <tspan class="key">FK UQ</tspan></text><text class="field" x="14" y="99">storage_key <tspan class="key">UQ</tspan></text><text class="field" x="14" y="122">file_kind · size_bytes · sha256</text>
+  </g>
+  <g transform="translate(370 600)">
+    <rect class="entity" width="300" height="160"/><text class="entity-title" x="14" y="26">SEARCH_INDEX</text>
+    <text class="field" x="14" y="53">resource_id <tspan class="key">PK FK</tspan></text><text class="field" x="14" y="76">extracted_text</text><text class="field" x="14" y="99">body_en_vector · body_zh_vector</text><text class="field" x="14" y="122">search_en_vector · search_zh_vector</text><text class="field" x="14" y="145">GIN on search vectors</text>
+  </g>
+  <g transform="translate(750 600)">
+    <rect class="entity" width="300" height="175"/><text class="entity-title" x="14" y="26">EXTRACTION_JOB</text>
+    <text class="field" x="14" y="53">id <tspan class="key">UUID PK</tspan></text><text class="field" x="14" y="76">resource_id <tspan class="key">FK UQ</tspan></text><text class="field" x="14" y="99">status · attempts · available_at</text><text class="field" x="14" y="122">lease_token · lease_expires_at</text><text class="field" x="14" y="145">error_code · timestamps</text>
+  </g>
+  <g transform="translate(1150 600)">
+    <rect class="entity" width="280" height="135"/><text class="entity-title" x="14" y="26">RESOURCE_TAG</text>
+    <text class="field" x="14" y="53">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="76">resource_id · tag_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="99">resource + tag <tspan class="key">UQ</tspan></text><text class="field" x="14" y="122">many-to-many bridge</text>
+  </g>
+
+  <g transform="translate(30 835)">
+    <rect class="entity" width="300" height="135"/><text class="entity-title" x="14" y="26">BOOKMARK</text>
+    <text class="field" x="14" y="53">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="76">user_id · resource_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="99">resource_id nullable for tombstone</text><text class="field" x="14" y="122">user + resource <tspan class="key">UQ</tspan></text>
+  </g>
+  <g transform="translate(600 835)">
+    <rect class="entity" width="300" height="135"/><text class="entity-title" x="14" y="26">RATING</text>
+    <text class="field" x="14" y="53">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="76">user_id · resource_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="99">score <tspan class="key">CHECK 1..5</tspan></text><text class="field" x="14" y="122">user + resource <tspan class="key">UQ</tspan></text>
+  </g>
+  <g transform="translate(1050 835)">
+    <rect class="entity" width="300" height="135"/><text class="entity-title" x="14" y="26">COMMENT</text>
+    <text class="field" x="14" y="53">id <tspan class="key">PK</tspan></text><text class="field" x="14" y="76">author_id · resource_id <tspan class="key">FK</tspan></text><text class="field" x="14" y="99">body · created_at · updated_at</text><text class="field" x="14" y="122">author owns edits and deletion</text>
+  </g>
+</svg>

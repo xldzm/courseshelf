@@ -2,13 +2,13 @@
 
 ## 定位变更
 
-2026-09-06 根据用户反馈，将产品从强制课程分类调整为个人 PDF 空间和公共分享区。CourseShelf 暂保留为项目名称，不代表学校官方服务。
+2026-09-06 根据用户反馈，将产品从强制课程分类调整为个人文件空间和共享区。CourseShelf 暂保留为项目名称，不代表学校官方服务。2026-12-04 核对代码后，确认当前版本支持 PDF、Markdown、文本、配置和代码文件，PDF 是主要演示资料类型。
 
 - My files 包括自己所有文件，无论是否公开；个人文件夹只组织本人文件。
-- Shared library 展示主动公开且未被屏蔽的 PDF；标签、关键词和排序代替课程目录。
+- Shared library 展示主动公开或定向授权且未被屏蔽的文件；标签、关键词和排序代替课程目录。
 - Saved 仍是独立收藏，不复制 PDF，不授予永久访问权。
 - 文件夹始终私有，不支持共享目录、把他人的文件拖进目录或批量改变公开设置。
-- 一份 PDF 在个人区和共享区使用同一个 Resource/Attachment。别人下载后获得独立副本；取消共享只能阻止后续在线访问。
+- 同一文件在个人区和共享区使用同一个 Resource/Attachment。别人下载后获得独立副本；取消共享只能阻止后续在线访问。
 
 ## 应用框架与使用方式
 
@@ -18,7 +18,7 @@
 
 路由：`/files`、`/shared`、`/saved`、`/account/profile`、`/account/security`、`/manage/invitations`、`/manage/users`、`/manage/content`；登录和注册使用 `/login`、`/register`。筛选、目录、页码和分页大小进入 URL，支持刷新、前进、后退。`/manage` 与原 Django `/admin` 分开，不用 iframe 或新窗口实现管理页。
 
-资料列表每行 48px，默认 25 条，可选 50、100；同查询后台刷新保留列表。手机隐藏次要列，侧栏变为抽屉。删除原卡片组件，不维护两种视图。详情仍用弹窗，PDF 上传不需要课程。
+资料列表每行 48px，默认 25 条，可选 50、100；同查询后台刷新保留列表。手机隐藏次要列，侧栏变为抽屉。删除原卡片组件，不维护两种视图。My files 资源在同页内联查看，Shared library 和 Saved 使用详情弹窗；上传不要求关联课程。
 
 三个资料区域均有搜索、标签筛选与排序工具栏。Saved 默认按收藏时间排序，亦支持正文搜索、相关性和评分排序；筛选仅基于当前仍有权访问的 Resource，已撤回的标题、标签和正文不能贡献匹配数量。无筛选时保留匿名的不可用收藏行，资料属性排序时将其放到末尾。
 
@@ -27,12 +27,25 @@
 ```mermaid
 erDiagram
     USER ||--o{ FOLDER : owns
+    USER ||--o| PROFILE : has
     FOLDER o|--o{ FOLDER : contains
     USER ||--o{ RESOURCE : owns
+    COURSE o|--o{ RESOURCE : classifies
     FOLDER o|--o{ RESOURCE : organizes
     RESOURCE ||--|| ATTACHMENT : stores
+    RESOURCE ||--|| SEARCH_INDEX : indexes
+    RESOURCE ||--|| EXTRACTION_JOB : processes
+    RESOURCE ||--o{ RESOURCE_TAG : tagged_with
+    TAG ||--o{ RESOURCE_TAG : categorizes
     USER ||--o{ BOOKMARK : saves
     RESOURCE o|--o{ BOOKMARK : referenced_by
+    USER ||--o{ RESOURCE_MEMBER : receives_access
+    RESOURCE ||--o{ RESOURCE_MEMBER : grants_access
+    USER ||--o{ RATING : submits
+    RESOURCE ||--o{ RATING : receives
+    USER ||--o{ COMMENT : writes
+    RESOURCE ||--o{ COMMENT : discusses
+    USER ||--o{ INVITATION : issues
 ```
 
 Folder 以 UUID 标识，保存 owner、name、parent、created_at、updated_at。父目录为空表示根目录，每份 Resource 可选一个 folder。目录最多五层；名称先进行 NFKC 和首尾空白规范化，1–80 字符，不允许斜杠、控制字符、`.` 或 `..`；同一用户同一父目录名称忽略大小写唯一。数据库使用 `NULLS NOT DISTINCT` 约束保证根目录重名也被拦截，并拒绝自引用。
@@ -87,7 +100,7 @@ Folder 以 UUID 标识，保存 owner、name、parent、created_at、updated_at�
 
 ## 本轮实测记录
 
-2026-09-06，在当前 Windows 本机、真实 PostgreSQL 与 Edge 无头浏览器环境完成：
+历史记录：2026-09-06，在当时的 Windows 本机、真实 PostgreSQL 与 Edge 无头浏览器环境完成：
 
 | 检查 | 结果 |
 | --- | --- |
@@ -102,6 +115,19 @@ Folder 以 UUID 标识，保存 owner、name、parent、created_at、updated_at�
 
 已实际查看本轮生成的浅色／深色桌面、手机列表、手机深色抽屉、个人资料和站内账号管理截图。截图位于 `test-results/` 下对应测试子目录，文件包括 `files-light-desktop.png`、`files-dark-desktop.png`、`files-mobile.png`、`files-mobile-drawer.png`、`profile-mobile.png`、`users-management.png`。该目录是可重建的本机测试产物，下次测试会覆盖，不作为公开样本数据。
 
+### 2026-12-04 当前复测
+
+| 检查 | 本次结果 |
+| --- | --- |
+| `.venv\\Scripts\\python.exe backend\\manage.py test library.tests --noinput` | 73 项通过，9.906 秒 |
+| `node node_modules\\@playwright\\test\\cli.js test` | 8 项浏览器测试全部通过，约 2.7 分钟；包括受限分享授权／撤销、文件夹移动和工作区操作 |
+| `npm.cmd --prefix frontend run build` | TypeScript 与 Vite 构建通过。主包约 516 KB，代码编辑器独立包约 715 KB，仍有 Vite 500 KB 大包提示 |
+| Django system check、migration check、`pip check` | 通过；无未生成迁移，无依赖冲突 |
+| `reconcile_storage` | 引用文件、大小、哈希和必要的一对一数据库记录一致 |
+| Synthetic PostgreSQL search benchmark | 10,000 条合成数据、10 个并发线程、50 次请求；最新一次数据库搜索 P95 为 166.486 ms（单次、本机、预热缓存，非端到端 API）。完整参数、执行计划、临时测试库创建／清理逻辑和限制见 `docs/evaluation/search-benchmark.json` |
+
+浏览器回归期间发现并修复了受限资料从列表分享动作意外变为公开的风险；新增完整浏览器流程验证未经授权返回 404、授予成员后可访问、撤销后重新返回 404。也修正了浏览器测试对菜单按钮滚动位置、文件计数参与可访问名称、已移动文件在根目录与子目录中的预期，以及认证限流后的重试和测试清理。最终全套 8 项通过。
+
 ## 运行与剩余边界
 
 启动依旧需要数据库、后端、worker 与 Vite。更新后执行 `manage.py migrate`，重启后端；生产前端使用构建产物和现有 Caddy SPA fallback。React Router 官方安装用法与 shadcn/Radix 源码在接入时核对，账户与管理界面按需分包加载。
@@ -109,3 +135,16 @@ Folder 以 UUID 标识，保存 owner、name、parent、created_at、updated_at�
 未宣称完成 10k 数据／10 并发检索性能目标、正式部署、全量恶意文件扫描、全局配额或真实用户试用。最大列表 100 行不等于全文检索性能验收。收回权限在后续后端请求立即生效，已渲染页面通过前台轮询／焦点刷新更新，不是服务端实时推送。
 
 本轮实现、回归测试与文档由 AI 辅助完成，继续记录实际贡献和课程披露。
+
+### 5 December 2026 final local validation
+
+| Check | Result |
+| --- | --- |
+| Django system check and migration drift check | Passed; no generated migration changes |
+| Backend tests | 73 passed |
+| Playwright on local Microsoft Edge | All 8 passed, including invitation-based account registration, resource upload and processing, two-account restricted grant/revocation, management, and 100-file workspace behavior |
+| Python dependency check and storage reconciliation | Passed; no dependency conflicts or missing/mismatched local resource files |
+| Production frontend build | Succeeded. Vite warns about the 515.97 kB application chunk and 714.97 kB code-editor chunk exceeding its 500 kB advisory threshold |
+| Synthetic PostgreSQL search run | 10,000 records, 10 concurrent clients, 50 measured requests. Concurrent warm P95 was 177.082 ms. The local database/search-function scope and complete plan are in docs/evaluation/search-benchmark.json |
+
+This validation was performed against the local worktree on 5 December. The browser and database runs use the development database and synthetic demonstration records. The search P95 is one warm-cache local run, not an API-level or production result.

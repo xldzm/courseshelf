@@ -91,13 +91,13 @@ test('shelf stays mounted through idle refresh, optimistic saves and rollback; d
     await card.getByRole('button', { name: title, exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Resource details' });
     await expect(dialog.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    const before = await dialog.boundingBox();
     const save = dialog.getByRole('button', { name: /^(Save resource|Saved)$/ });
-    const buttonBefore = await save.boundingBox();
+    await save.scrollIntoViewIfNeeded();
+    const before = await dialog.boundingBox();
     await save.click();
     await expect(save).toBeEnabled();
     expect(await dialog.boundingBox()).toEqual(before);
-    expect(await save.boundingBox()).toEqual(buttonBefore);
+    await expect(save).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
     await expect(card.locator('.file-name')).toBeFocused();

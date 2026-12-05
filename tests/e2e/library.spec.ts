@@ -8,7 +8,20 @@ async function login(page: Page, username: string) {
   await page.getByLabel('Username', { exact: true }).fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password!);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'My files', exact: true })).toBeVisible();
+  const heading = page.getByRole('heading', { name: 'My files', exact: true });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await expect(heading).toBeVisible({ timeout: 5000 });
+      break;
+    } catch (error) {
+      const alert = page.getByRole('alert').first();
+      const notice = await alert.isVisible().catch(() => false) ? await alert.innerText() : '';
+      const retry = notice.match(/Expected available in (\d+) seconds/);
+      if (!retry || attempt === 2) throw error;
+      await page.waitForTimeout((Number(retry[1]) + 1) * 1000);
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    }
+  }
   await page.getByRole('link', { name: 'Shared library', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Shared library', exact: true })).toBeVisible();
 }
@@ -122,4 +135,40 @@ test('upload, parse, share, discuss, revoke and delete across two real sessions'
   await detail.getByRole('button', { name: 'Confirm deletion' }).click();
   await expect(detail).not.toBeVisible();
   await bobContext.close();
+});
+
+test('restricted resources stay private until an owner grants a member access', async ({ page, browser }) => {
+  await login(page, 'demo_alice');
+  const title = `Restricted browser test ${Date.now()}`;
+  const csrf = (await (await page.request.get('/api/session/')).json()).csrf_token;
+  const upload = await page.request.post('/api/resources/', {
+    headers: { 'X-CSRFToken': csrf },
+    multipart: { title, visibility: 'restricted', file: { name: 'restricted-test.pdf', mimeType: 'application/pdf', buffer: originalPdf('restricted access control') } },
+  });
+  expect(upload.status()).toBe(201);
+  const resource = await upload.json();
+  const bobContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5173' });
+  const bobPage = await bobContext.newPage();
+  try {
+    await login(bobPage, 'demo_bob');
+    expect((await bobPage.request.get(`/api/resources/${resource.id}/`)).status()).toBe(404);
+
+    await page.getByRole('link', { name: 'My files', exact: true }).click();
+    await page.reload();
+    await page.getByRole('button', { name: `Actions for ${title}` }).click();
+    await page.getByRole('menuitem', { name: 'Manage members', exact: true }).click();
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Specified members', exact: true })).toBeVisible();
+    await page.getByRole('textbox', { name: 'Search members' }).fill('demo_bob');
+    await page.getByRole('button', { name: /demo_bob/ }).click();
+    await expect(page.getByRole('button', { name: 'Remove demo_bob' })).toBeVisible();
+    await expect.poll(async () => (await bobPage.request.get(`/api/resources/${resource.id}/`)).status()).toBe(200);
+
+    await page.getByRole('button', { name: 'Remove demo_bob' }).click();
+    await expect(page.getByRole('button', { name: 'Remove demo_bob' })).toHaveCount(0);
+    await expect.poll(async () => (await bobPage.request.get(`/api/resources/${resource.id}/`)).status()).toBe(404);
+  } finally {
+    await page.request.delete(`/api/resources/${resource.id}/`, { headers: { 'X-CSRFToken': csrf } });
+    await bobContext.close();
+  }
 });

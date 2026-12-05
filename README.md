@@ -1,6 +1,6 @@
 # CourseShelf：个人 PDF 空间与公共分享平台
 
-存储、整理、发现和共享 PDF 的数据库课程项目。CourseShelf 为暂定名称，系统不代表学校官方服务。新版不强制选择课程；原课程数据保留用于历史兼容。
+存储、整理、发现和分享学习资料的数据库课程项目。PDF 是主要资料类型，当前版本也支持 Markdown、文本、配置和代码文件。CourseShelf 为暂定名称，系统不代表学校官方服务。课程字段目前保留为可选历史兼容字段，不要求新资料关联课程。
 
 ## 当前实现
 
@@ -11,7 +11,7 @@
 - 私人五层文件夹、按需展开、真实拖放、最多 100 份文件批量移动／删除；目录不改变共享权限。
 - 独立登录／注册／个人资料／管理路由，保留昵称、简介、头像配色、修改密码。
 - 注册密码确认与显隐；收藏乐观更新／失败回滚，后台刷新保留列表，稳定的详情弹窗尺寸。
-- 30 MB PDF 私密上传、资料信息编辑、公开／私密切换、鉴权下载、删除。
+- 30 MB 私密文件上传、资料信息编辑、公开／私密／指定成员权限、鉴权下载、删除。
 - 标签筛选、中英文关键词检索、目录内含后代的搜索、排序与 25/50/100 分页。
 - PostgreSQL 持久化解析任务、独立 PDF 子进程、超时、有限重试、租约恢复、旧结果隔离。
 - 收藏、评分、短评；收回公开后旧收藏仅显示不可用，不泄漏原资料信息。
@@ -25,7 +25,7 @@
 
 ## 本机直接试用
 
-本轮已在 `E:\project` 建立隔离环境并准备原创演示资料。服务运行时打开 `http://127.0.0.1:5173/`；本机演示账号和密码保存在 `.local/demo-login.md`，该文件不进入版本控制。
+当前仓库使用隔离的本地演示环境并准备了原创演示资料。服务运行时打开 `http://127.0.0.1:5173/`；本机演示账号和密码保存在 `.local/demo-login.md`，该文件不进入版本控制。
 
 历史演示课程均以 `DEMO-` 开头，演示文件使用 `demo` 标签，不伪装成真实学校课件。管理员 `demo_admin` 通过站内 Administration 创建邀请、管理账号和审核公开资料；`demo_alice`、`demo_bob` 用于互相测试权限。新上传不需要课程。PDF 正文在 Worker 启动后处理。
 
@@ -145,6 +145,11 @@ node node_modules\@playwright\test\cli.js test
 - [ER 图与关系模式](docs/02-data-model.md)
 - [验收与实验计划](docs/03-delivery.md)
 - [本轮实现、验证与已知限制](docs/04-implementation.md)
+- [个人文件空间与当前验证结果](docs/06-files-workspace.md)
 - [部署准备说明](deploy/README.md)
+
+课程交付材料位于 [报告 Markdown](reports/5003-report-draft.md)、[报告 PDF](output/pdf/XXXX-report.pdf)、[英文录屏旁白稿](reports/5003-presentation-script.md)、[旁白 PDF](output/pdf/5003-video-script.pdf) 和 [中文录屏手册](reports/5003-video-demo-runbook.md)。搜索基准在独立临时数据库运行，结果保存在 docs/evaluation/search-benchmark.json。报告中的组员、专业、贡献、组号和视频链接留给团队填写。当前 GitHub 仓库为 private，提交前需确认教师有访问权限。
+
+视频演示录制说明见 [中文视频演示手册](reports/5003-video-demo-runbook.md)。它按作业要求规划约 6 分钟的屏幕录制，包含代码窗口安排、数据库只读查询、ER 图讲解、权限流程和上传视频前的检查。
 
 部署文件提供 Linux Docker Compose 起点；当前电脑没有 Docker，不能声称容器和 HTTPS 已经验证。尚未购买服务器或向全校开放。报告应分别陈述已执行的测试与未来目标，保留 AI 辅助和团队贡献记录。
