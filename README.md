@@ -148,7 +148,7 @@ node node_modules\@playwright\test\cli.js test
 - [个人文件空间与当前验证结果](docs/06-files-workspace.md)
 - [部署准备说明](deploy/README.md)
 
-课程交付材料位于 [报告 Markdown](reports/5003-report-draft.md)、[报告 PDF](output/pdf/XXXX-report.pdf)、[英文录屏旁白稿](reports/5003-presentation-script.md)、[旁白 PDF](output/pdf/5003-video-script.pdf)、[中文录屏手册](reports/5003-video-demo-runbook.md) 和 [项目完成方案 PDF](output/pdf/5003-execution-plan-updated.pdf)。搜索基准在独立临时数据库运行，结果保存在 docs/evaluation/search-benchmark.json。报告中的组员、专业、贡献、组号和视频链接留给团队填写。当前 GitHub 仓库为 private，提交前需确认教师有访问权限。
+课程交付材料位于 [报告 Markdown](reports/5003-report-draft.md)、[报告 PDF](output/pdf/XXXX-report.pdf)、[英文录屏旁白稿](reports/5003-presentation-script.md)、[旁白 PDF](output/pdf/5003-video-script.pdf)、[中文录屏手册](reports/5003-video-demo-runbook.md) 和 [项目完成方案 PDF](output/pdf/5003-execution-plan-updated.pdf)。搜索基准在独立临时数据库运行，结果保存在 docs/evaluation/search-benchmark.json。报告中的组员、专业、贡献、组号和视频链接留给团队填写。当前 GitHub 仓库为 public，提交前仍应从退出登录的窗口验证教师可访问。
 
 视频演示录制说明见 [中文视频演示手册](reports/5003-video-demo-runbook.md)。它按作业要求规划约 6 分钟的屏幕录制，包含代码窗口安排、数据库只读查询、ER 图讲解、权限流程和上传视频前的检查。
 

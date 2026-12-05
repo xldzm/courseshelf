@@ -214,7 +214,7 @@ The browser tests also exposed test fragility where accessible folder labels inc
 ## 7. Current Limitations
 
 - On 5 December 2026, 73 backend tests and all 8 Playwright tests passed. Django checks, migration drift check, dependency validation, and storage reconciliation passed. These runs used the local development environment.
-- The GitHub source repository is private. Its owner account has access, but instructor access has not been verified. Ensure the instructor is granted access or use an approved public repository before submission.
+- The GitHub source repository is public. Test the link in a signed-out browser before submission.
 - The Vite build succeeds but reports a 515.97 kB main JavaScript chunk and a 714.97 kB code-editor chunk, both above its 500 kB advisory threshold. The editor is lazy-loaded, but language modules are bundled together. This is a non-blocking frontend optimization item.
 - Group number, member names and undergraduate majors, verified individual contributions, and final video URL remain for the team to fill in.
 - No systematic relevance test set with human judgments or real course PDFs has been completed.
@@ -239,7 +239,7 @@ The submitted proposal names Stonebraker and Rowe’s POSTGRES paper as backgrou
 
 ## 9. Deliverable Links
 
-- **Source repository**: https://github.com/xldzm/courseshelf - private repository. The owner account has access; instructor access has not been verified.
+- **Source repository**: https://github.com/xldzm/courseshelf - public repository. Anonymous HTTP access returned 200 after publication.
 - **Video demonstration**: [Add the instructor-accessible video link after recording].
 - **Demonstration duration**: [Add the final runtime. The assignment specifies 5-8 minutes.]
 
@@ -276,7 +276,7 @@ node node_modules\@playwright\test\cli.js test
 - [x] Re-run the complete backend suite, frontend production build, and complete Playwright suite on 5 December 2026. Vite still reports large JavaScript chunks.
 - [x] Regenerate and archive the evaluation JSON used for the final result table.
 - [x] The benchmark uses a separate temporary database. The local demo database still has 11 resources.
-- [ ] Confirm the instructor can access the private source repository or use an approved public repository.
+- [x] Publish the project repository online so it is accessible without a collaborator invitation.
 - [ ] Record a 5–8 minute video and test its sharing link in a signed-out window.
 - [ ] Add the video URL, export the final report to PDF, and name it using the required group-number pattern.
 - [ ] Verify the final PDF visually and inspect extracted text for missing glyphs or clipping after team fields and the video URL are added.
