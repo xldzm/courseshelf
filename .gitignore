@@ -15,3 +15,24 @@ test-results/
 playwright-report/
 .tmp-frontend-dist/
 tmp-final-dist/
+/.vscode/
+/tmp/
+/output/
+/reports/
+/figures/
+/data/
+/docs/
+/concise-homework-pdf.zip
+/CourseShelf Local.session.sql
+/backend/library/management/commands/prepare_video_demo.py
+/scripts/build_latex_report.py
+/scripts/capture_video_demo_snapshot.py
+/scripts/capture_video_walkthrough.mjs
+/scripts/evaluate_search.py
+/scripts/presentation_db_demo.py
+/scripts/print_course_report.mjs
+/scripts/render_course_report.py
+/scripts/render_latex_figures.mjs
+/scripts/render_presentation_script.py
+/scripts/render_search_benchmark_chart.py
+/scripts/restore_video_demo_access.py
